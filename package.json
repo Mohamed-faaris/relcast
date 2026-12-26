@@ -1,0 +1,20 @@
+{
+  "name": "relcast",
+  "private": true,
+  "packageManager": "pnpm@10.15.1",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --filter=@relcast/app",
+    "dev:app": "turbo run dev --filter=@relcast/app",
+    "dev:poc": "turbo run dev --filter=@relcast/client-poc --filter=@relcast/server-poc",
+    "dev:client": "turbo run dev --filter=@relcast/client-poc",
+    "dev:server": "turbo run dev --filter=@relcast/server-poc",
+    "check-types": "turbo run check-types",
+    "format": "prettier --write ."
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2",
+    "turbo": "^2.6.3"
+  }
+}
