@@ -92,7 +92,7 @@ Node.js 22 or newer is required by the selected Capacitor toolchain. The package
 | Workspace | Main dependencies | Purpose |
 |---|---|---|
 | apps/app | React, React DOM, Vite, TypeScript | Main product UI starter |
-| apps/client-poc | React, Vite, Capacitor 9, @capacitor-firebase/messaging 9, Firebase JS SDK | Browser and native notification client |
+| apps/client-poc | React, Vite, Capacitor 9, @capacitor-firebase/messaging 9, @capacitor/local-notifications 9, Firebase JS SDK | Browser and native notification client |
 | apps/server-poc | Hono, @hono/node-server, firebase-admin, Zod, dotenv | POC API and FCM dispatch |
 | packages/notification-contracts | Zod, TypeScript | Shared runtime schemas and types |
 | packages/typescript-config | JSON config files | Shared TypeScript compiler settings |
@@ -111,6 +111,10 @@ Capacitor is used instead of a separate React Native or Flutter UI so web and mo
 - Provides Firebase Messaging integration for Android, iOS, and Web.
 - Registers an app installation and emits its Firebase Installation ID.
 - Exposes foreground notification and notification-action events.
+
+**@capacitor/local-notifications**
+- Creates the Android notification channel used by FCM.
+- Local scheduling is not used as a replacement for server push.
 
 **firebase**
 - Used by the Web client and its service worker for Firebase Web Messaging.
@@ -184,7 +188,8 @@ The server sends with Firebase Admin SDK using the fid field. Firebase credentia
 - Register a Firebase Android app using the Capacitor app ID com.relcast.clientpoc.
 - Place google-services.json in apps/client-poc/android/app/.
 - Enable FID registration in AndroidManifest.xml by setting firebase_messaging_installation_id_enabled to true.
-- Use a notification channel named relcast_alerts. Ensure that channel is created on Android before sending to it; otherwise use the configured Firebase default notification channel.
+- The client creates the relcast_alerts channel on Android with high importance before registering for push, using @capacitor/local-notifications.
+- FCM sends to that channel with default sound. Users can still change or disable channel behavior in Android settings.
 - Test on a real Android device with Google Play services. Android 13+ requires notification permission.
 
 ### 6.2 iOS configuration
@@ -254,7 +259,8 @@ No database layer exists. All state disappears when server-poc restarts. The rem
     └── tsconfig.json
 
 - api.ts is the small typed HTTP client for server-poc.
-- push.ts isolates platform detection, permissions, FID registration, and push listeners.
+- push.ts isolates platform detection, permissions, FID registration, push listeners, and Android notification-channel creation.
+- On app startup, a previously registered FID is re-associated with the in-memory server and notification-action listeners are restored.
 - App.tsx exposes Device, Sender, and Activity views.
 - public/firebase-messaging-sw.js handles Web Push background clicks.
 - capacitor.config.ts configures the native app ID and foreground presentation behavior.
@@ -402,6 +408,7 @@ Revisit these only after real-device test results justify them.
 - [Turborepo repository structure](https://turborepo.dev/docs/crafting-your-repository/structuring-a-repository)
 - [Turborepo task configuration](https://turborepo.dev/docs/reference/configuration)
 - [Capawesome Capacitor Firebase Messaging](https://capawesome.io/docs/sdks/capacitor/firebase/cloud-messaging/)
+- [Capacitor Local Notifications](https://capacitorjs.com/docs/apis/local-notifications)
 - [Firebase: Send a message using the Admin SDK](https://firebase.google.com/docs/cloud-messaging/send/admin-sdk)
 - [Firebase: Migrate registration tokens to FIDs](https://firebase.google.com/docs/cloud-messaging/migrate/tokens-to-fids)
 - [Apple User Notifications](https://developer.apple.com/documentation/usernotifications)

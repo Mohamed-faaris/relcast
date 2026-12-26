@@ -1,8 +1,8 @@
 import { Capacitor } from "@capacitor/core";
 import { FirebaseMessaging } from "@capacitor-firebase/messaging";
+import { LocalNotifications } from "@capacitor/local-notifications";
 import { getApps, initializeApp } from "firebase/app";
 import type { Platform } from "@relcast/notification-contracts";
-import { api } from "./api";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "",
@@ -14,7 +14,6 @@ const firebaseConfig = {
 
 type EventCallback = (type: "received" | "opened", notificationId: string) => void;
 let listenersReady = false;
-let currentUserId = "";
 let registeredCallback: ((fid: string) => void) | undefined;
 let eventCallback: EventCallback | undefined;
 
@@ -34,29 +33,43 @@ function initializeWebFirebase(): void {
   if (getApps().length === 0) initializeApp(firebaseConfig);
 }
 
-async function setupListeners(
-  userId: string,
+async function createAndroidChannel(): Promise<void> {
+  if (Capacitor.getPlatform() !== "android") return;
+
+  await LocalNotifications.createChannel({
+    id: "relcast_alerts",
+    name: "Relcast alerts",
+    description: "Notifications sent by the Relcast notification POC",
+    importance: 4,
+    vibration: true
+  });
+}
+
+export async function attachPushListeners(
   onRegistered: (fid: string) => void,
   onEvent: EventCallback
 ): Promise<void> {
-  currentUserId = userId;
   registeredCallback = onRegistered;
   eventCallback = onEvent;
 
   if (listenersReady) return;
+
+  if (!Capacitor.isNativePlatform()) {
+    initializeWebFirebase();
+    if (!("serviceWorker" in navigator)) {
+      throw new Error("This browser does not support service workers.");
+    }
+    await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+  }
 
   await FirebaseMessaging.addListener("registered", (event) => {
     localStorage.setItem("relcast:poc:fid", event.installationId);
     registeredCallback?.(event.installationId);
   });
 
-  await FirebaseMessaging.addListener("unregistered", async (event) => {
+  await FirebaseMessaging.addListener("unregistered", (event) => {
     if (getStoredInstallationId() === event.installationId) {
       localStorage.removeItem("relcast:poc:fid");
-      await api.unregisterDevice({
-        userId: currentUserId,
-        installationId: event.installationId
-      }).catch(() => undefined);
     }
   });
 
@@ -76,13 +89,14 @@ async function setupListeners(
 }
 
 export async function registerForPush(
-  userId: string,
   onRegistered: (fid: string) => void,
   onEvent: EventCallback
 ): Promise<void> {
-  await setupListeners(userId, onRegistered, onEvent);
+  await attachPushListeners(onRegistered, onEvent);
 
   if (Capacitor.isNativePlatform()) {
+    await createAndroidChannel();
+
     const current = await FirebaseMessaging.checkPermissions();
     const permission = current.receive === "granted"
       ? current
@@ -100,8 +114,6 @@ export async function registerForPush(
   if (!("serviceWorker" in navigator) || !("Notification" in window)) {
     throw new Error("This browser does not support Web Push.");
   }
-
-  initializeWebFirebase();
 
   if (Notification.permission === "denied") {
     throw new Error("Notifications are blocked by this browser. Change the site permission in browser settings.");

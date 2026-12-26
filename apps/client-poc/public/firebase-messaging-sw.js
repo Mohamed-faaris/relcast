@@ -11,7 +11,10 @@ firebase.messaging();
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const notificationId = event.notification.data && event.notification.data.notificationId;
+
+  const data = event.notification.data || {};
+  const fcmData = data.FCM_MSG && data.FCM_MSG.data ? data.FCM_MSG.data : {};
+  const notificationId = data.notificationId || fcmData.notificationId || "";
   const target = new URL("/", self.location.origin);
   if (notificationId) target.searchParams.set("notificationId", notificationId);
 

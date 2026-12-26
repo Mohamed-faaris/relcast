@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import type { CreateNotificationInput, Priority } from "@relcast/notification-contracts";
 import { api, type DashboardData, type InboxItem } from "./api";
-import { getPlatform, getStoredInstallationId, registerForPush, unregisterPush } from "./push";
+import { attachPushListeners, getPlatform, getStoredInstallationId, registerForPush, unregisterPush } from "./push";
 
 const platform = getPlatform();
 
@@ -49,6 +49,65 @@ export default function App() {
   }, [userId]);
 
   useEffect(() => {
+    if (!installationId) return;
+
+    let active = true;
+    setPushStatus("Restoring registered device…");
+
+    void (async () => {
+      try {
+        await attachPushListeners(
+          (fid) => {
+            if (active) setInstallationId(fid);
+          },
+          async (eventType, notificationId) => {
+            const fid = getStoredInstallationId();
+            if (!fid || !active) return;
+
+            if (eventType === "received") {
+              setReceived({
+                title: "Foreground push received",
+                body: notificationId || "Notification event received",
+                at: new Date().toISOString()
+              });
+            }
+
+            await api.recordEvent({
+              userId,
+              installationId: fid,
+              eventType,
+              notificationId: notificationId || undefined
+            }).catch((eventError) => {
+              if (active) setError(eventError instanceof Error ? eventError.message : String(eventError));
+            });
+
+            if (active) await refresh();
+          }
+        );
+
+        await api.registerDevice({
+          userId,
+          installationId,
+          platform,
+          permissionStatus: "granted"
+        });
+
+        if (active) {
+          setPermission("granted");
+          setPushStatus("Registered with Firebase");
+          await refresh();
+        }
+      } catch (restoreError) {
+        if (active) setError(restoreError instanceof Error ? restoreError.message : String(restoreError));
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [installationId, userId, refresh]);
+
+  useEffect(() => {
     void refresh();
     const timer = window.setInterval(() => void refresh(), 4000);
     return () => window.clearInterval(timer);
@@ -81,7 +140,6 @@ export default function App() {
       if (!testUser) throw new Error("Enter a test user ID.");
 
       await registerForPush(
-        testUser,
         async (fid) => {
           setInstallationId(fid);
           setPermission("granted");
@@ -120,7 +178,6 @@ export default function App() {
           await refresh();
         }
       );
-      setPushStatus("Registration requested; waiting for Firebase Installation ID");
     } catch (registerError) {
       setPushStatus("Registration failed");
       setError(registerError instanceof Error ? registerError.message : String(registerError));
@@ -130,8 +187,14 @@ export default function App() {
   const unregister = async () => {
     setError("");
     try {
+      const fid = getStoredInstallationId();
       await unregisterPush();
-      setPushStatus("Unregister requested");
+      if (fid) {
+        await api.unregisterDevice({ userId, installationId: fid }).catch(() => undefined);
+      }
+      localStorage.removeItem("relcast:poc:fid");
+      setInstallationId("");
+      setPushStatus("Unregistered");
     } catch (unregisterError) {
       setError(unregisterError instanceof Error ? unregisterError.message : String(unregisterError));
     }
@@ -352,7 +415,7 @@ function Metric({ label, value }: { label: string; value: string | number }) {
   return <div className="metric"><span>{label}</span><strong>{value}</strong></div>;
 }
 
-function Table({ title, children }: { title: string; children: React.ReactNode }) {
+function Table({ title, children }: { title: string; children: ReactNode }) {
   return (
     <>
       <h3>{title}</h3>
