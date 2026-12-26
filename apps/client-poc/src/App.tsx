@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import type { CreateNotificationInput, Priority } from "@relcast/notification-contracts";
 import { api, type DashboardData, type InboxItem } from "./api";
-import { attachPushListeners, getPlatform, getStoredInstallationId, registerForPush, unregisterPush } from "./push";
+import { getPlatform, getStoredInstallationId, registerForPush, unregisterPush } from "./push";
 
 const platform = getPlatform();
 
@@ -14,6 +14,8 @@ export default function App() {
   const [tab, setTab] = useState<"device" | "sender" | "activity">("device");
   const [userId, setUserId] = useState(localStorage.getItem("relcast:poc:user") || "tester-1");
   const [installationId, setInstallationId] = useState(getStoredInstallationId());
+  const restoreAtLaunch = useRef(Boolean(getStoredInstallationId()));
+  const restoreStarted = useRef(false);
   const [permission, setPermission] = useState("unknown");
   const [pushStatus, setPushStatus] = useState("Not registered");
   const [error, setError] = useState("");
@@ -49,63 +51,54 @@ export default function App() {
   }, [userId]);
 
   useEffect(() => {
-    if (!installationId) return;
-
-    let active = true;
+    if (!restoreAtLaunch.current || restoreStarted.current) return;
+    restoreStarted.current = true;
     setPushStatus("Restoring registered device…");
 
-    void (async () => {
-      try {
-        await attachPushListeners(
-          (fid) => {
-            if (active) setInstallationId(fid);
-          },
-          async (eventType, notificationId) => {
-            const fid = getStoredInstallationId();
-            if (!fid || !active) return;
-
-            if (eventType === "received") {
-              setReceived({
-                title: "Foreground push received",
-                body: notificationId || "Notification event received",
-                at: new Date().toISOString()
-              });
-            }
-
-            await api.recordEvent({
-              userId,
-              installationId: fid,
-              eventType,
-              notificationId: notificationId || undefined
-            }).catch((eventError) => {
-              if (active) setError(eventError instanceof Error ? eventError.message : String(eventError));
-            });
-
-            if (active) await refresh();
-          }
-        );
-
-        await api.registerDevice({
-          userId,
-          installationId,
-          platform,
-          permissionStatus: "granted"
-        });
-
-        if (active) {
-          setPermission("granted");
-          setPushStatus("Registered with Firebase");
+    void registerForPush(
+      async (fid) => {
+        setInstallationId(fid);
+        setPermission("granted");
+        setPushStatus("Registered with Firebase");
+        try {
+          await api.registerDevice({
+            userId,
+            installationId: fid,
+            platform,
+            permissionStatus: "granted"
+          });
           await refresh();
+        } catch (restoreError) {
+          setError(restoreError instanceof Error ? restoreError.message : String(restoreError));
         }
-      } catch (restoreError) {
-        if (active) setError(restoreError instanceof Error ? restoreError.message : String(restoreError));
-      }
-    })();
+      },
+      async (eventType, notificationId) => {
+        const fid = getStoredInstallationId();
+        if (!fid) return;
 
-    return () => {
-      active = false;
-    };
-  }, [installationId, userId, refresh]);
+        if (eventType === "received") {
+          setReceived({
+            title: "Foreground push received",
+            body: notificationId || "Notification event received",
+            at: new Date().toISOString()
+          });
+        }
+
+        await api.recordEvent({
+          userId,
+          installationId: fid,
+          eventType,
+          notificationId: notificationId || undefined
+        }).catch((eventError) => {
+          setError(eventError instanceof Error ? eventError.message : String(eventError));
+        });
+        await refresh();
+      }
+    ).catch((restoreError) => {
+      setPushStatus("Push registration needs attention");
+      setError(restoreError instanceof Error ? restoreError.message : String(restoreError));
+    });
+  }, []);
 
   useEffect(() => {
     void refresh();

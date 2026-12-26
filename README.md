@@ -19,15 +19,15 @@ The notification POC has no database. Its state is held in memory and is lost wh
 
 ## Requirements
 
-- Node.js 22+
-- PNPM 10+
+- Node.js 22.13+
+- PNPM 12.31.0 (pinned in package.json)
 - Firebase project with Cloud Messaging enabled
 - Android: Android Studio/SDK and a device with Google Play services
 - iOS: macOS, Xcode, Apple Developer signing, and an APNs authentication key
 
 ## Install
 
-    corepack enable
+    npm install --global pnpm@12.31.0
     pnpm install
 
 PNPM generates the workspace lockfile on the first install. Commit the generated pnpm-lock.yaml after dependency resolution.

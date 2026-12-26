@@ -1,8 +1,10 @@
 {
   "name": "relcast",
   "private": true,
-  "packageManager": "pnpm@10.15.1",
-  "engines": { "node": ">=22" },
+  "packageManager": "pnpm@12.31.0",
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev --filter=@relcast/app",
@@ -15,6 +17,6 @@
   },
   "devDependencies": {
     "prettier": "^3.6.2",
-    "turbo": "^2.6.3"
+    "turbo": "^2.11.17"
   }
 }
