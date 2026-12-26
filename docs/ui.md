@@ -5,8 +5,32 @@
 - Prefer clear hierarchy and useful density over oversized cards and empty space.
 - Use neutral surfaces, restrained borders, subtle elevation, and modest radii.
 - Avoid default blue accents, gradients, glass effects, glows, and decorative animation.
-- Support light and dark themes through shared design tokens.
-- Use a consistent spacing scale (4px rhythm), typography scale, and icon system.
+- Light mode is the default and design baseline. Dark mode must be fully supported, not added later.
+- Use one shared design system across web and mobile wherever the platform allows.
+
+## Shared configuration and theming
+- Keep UI configuration in one project-level `components.json`, following the shadcn/ui configuration approach.
+- Keep design tokens in one canonical global theme file (for example, `packages/ui/src/styles/globals.css`); do not define competing token sets in individual apps.
+- Use semantic CSS variables for all colors and common visual values. Components must consume tokens, never hardcode palette values.
+- Define light values in `:root`; define dark overrides under `.dark`. Light mode is the default when no theme class is present.
+- Use semantic token pairs such as `background/foreground`, `card/card-foreground`, `popover/popover-foreground`, `primary/primary-foreground`, `secondary/secondary-foreground`, `muted/muted-foreground`, `accent/accent-foreground`, `destructive/destructive-foreground`, `border`, `input`, and `ring`.
+- Centralize typography, font families, font sizes, spacing scale, radii, shadows, control heights, and motion durations as shared tokens too.
+- Map tokens to Tailwind utilities (for example, `bg-background`, `text-foreground`, `border-border`). Components should use semantic utilities rather than raw color classes.
+- A theme change should require editing the central token file, not individual components.
+- Use a single theme provider or root theme class to switch light/dark mode. Persist the user's selection and respect system preference when no explicit choice exists.
+- Keep the token names and meaning stable across web and mobile. Platform-specific styling may adapt the values, but must not invent a separate visual language.
+
+## Component architecture
+- Follow the shadcn/ui model: components are source code owned by this repository, copied/created locally, readable, editable, and easy to replace.
+- Do not treat the component library as a black-box dependency. Prefer local components built on accessible primitives.
+- Keep shared primitives in a common UI package (for example, `packages/ui`) and expose stable imports to both clients.
+- Organize components by purpose: `ui/` for primitives, `composites/` for reusable combinations, and feature folders for Relcast-specific patterns.
+- Keep a consistent API and variants for Button, Input, Select, Dialog, Sheet, Tabs, Badge, Avatar, Table, and other shared controls.
+- Use composition and named variants rather than feature-specific copies or large collections of boolean props.
+- Use accessible, unstyled primitives for complex behavior where useful; own the visual layer in Relcast.
+- Keep platform-specific behavior behind small adapters. Share components when behavior and layout genuinely match; use separate web/mobile presentation when native interaction differs.
+- Components must remain compatible with the project's React, TypeScript, Tailwind, and accessibility conventions. Do not introduce incompatible styling or primitive libraries in isolated features.
+- Before adding a component, check the shared UI package and existing shadcn-compatible components. Extend or compose existing components first.
 
 ## Layout
 - Keep navigation, current organization/scope, page title, and primary actions predictable.
@@ -16,15 +40,6 @@
 - Use detail panels or sheets for secondary work when they avoid unnecessary navigation.
 - Show the active college, department, class, or group context clearly.
 - On mobile, use compact navigation, one-column layouts, safe-area insets, and keyboard-aware forms.
-
-## Components
-- Reuse existing shared components before creating new ones.
-- Shared primitives own styling, accessibility, and named variants.
-- Compose feature UI from primitives; do not duplicate button, input, menu, dialog, or status styling.
-- Follow the closest existing screen/component as the implementation example.
-- Use canonical icons consistently; do not invent different icons for the same concept.
-- Keep components focused. Avoid large components with many unrelated boolean props.
-- Put static styling in tokens/classes, not inline style objects.
 
 ## Interaction
 - Every visible affordance must perform its apparent action.
@@ -58,20 +73,24 @@ Design for loading, background refresh, empty, partial, permission-denied, offli
 - Verify wide, medium, and narrow layouts.
 - Never silently hide important table data; use a deliberate compact layout or horizontal scrolling.
 - Keep mobile touch targets usable and avoid hover-dependent behavior.
-- Web and mobile may use different layouts, but must share terminology, domain rules, validation, and tokens.
+- Web and mobile may use different layouts, but must share terminology, domain rules, validation, components where appropriate, and design tokens.
 
 ## Agent workflow
 1. Read this file and inspect the nearest existing implementation before editing UI.
-2. Reuse the project's components, tokens, utilities, and patterns. Search before adding dependencies or new abstractions.
-3. Match sibling screens unless this file explicitly sets a better rule.
-4. Do not hardcode colors, spacing, radii, typography, or arbitrary icon choices when tokens/components exist.
-5. Make the smallest coherent change. Fix the underlying shared component when the defect is shared; do not patch symptoms with local overrides.
-6. Test the real page—not just an isolated component—in light and dark themes and relevant states.
-7. Check keyboard access, responsive behavior, loading, empty, error, and permission-denied states.
-8. Follow local repository conventions and run the relevant checks. Do not claim a check passed unless it was run.
+2. Inspect `components.json`, the shared theme file, and the shared UI package before changing styles or adding components.
+3. Reuse the project's components, tokens, utilities, and patterns. Search before adding dependencies or new abstractions.
+4. Match sibling screens unless this file explicitly sets a better rule.
+5. Never hardcode colors, spacing, radii, typography, shadows, or control dimensions when shared tokens exist.
+6. Make the smallest coherent change. Fix the underlying shared component when the defect is shared; do not patch symptoms with local overrides.
+7. Test the real page—not just an isolated component—in light and dark themes and relevant states.
+8. Check keyboard access, responsive behavior, loading, empty, error, and permission-denied states.
+9. Follow local repository conventions and run the relevant checks. Do not claim a check passed unless it was run.
 
 ## Inspiration
 Use these projects as references for principles, not as code or visual templates:
+- shadcn/ui theming: https://ui.shadcn.com/docs/theming
+- shadcn/ui project configuration: https://ui.shadcn.com/docs/components-json
+- shadcn/ui component model: https://ui.shadcn.com/docs/installation/manual
 - T3 Code: https://github.com/pingdotgg/t3code
 - Twenty: https://github.com/twentyhq/twenty
 - Twenty product design rules: https://github.com/twentyhq/twenty/blob/main/DESIGN.md
@@ -79,4 +98,4 @@ Use these projects as references for principles, not as code or visual templates
 - Cal.com: https://github.com/calcom/cal.com
 - Cal.com agent guidance: https://github.com/calcom/cal.com/blob/main/AGENTS.md
 
-Keep Relcast's own identity. Adapt useful ideas such as design-token discipline, component reuse, consistent record/table patterns, predictable forms and settings, keyboard-first actions, and explicit agent instructions. Do not copy source code, logos, product copy, or exact proprietary compositions.
+Keep Relcast's own identity. Adapt useful ideas such as editable local components, semantic CSS variables, a centralized theme, consistent record/table patterns, predictable forms and settings, keyboard-first actions, and explicit agent instructions. Do not copy source code, logos, product copy, or exact proprietary compositions.
