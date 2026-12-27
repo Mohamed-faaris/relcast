@@ -1,49 +1,77 @@
 # Relcast QA seed data
 
-This seed creates a deterministic demo workspace for authenticated UI testing. It does not create or modify authentication credentials.
+This document defines the local QA fixture convention and the intended Better Auth + application-data seeding flow.
 
-## Prerequisite
+> **Repository status:** the current Relcast codebase does not yet include Better Auth, a PostgreSQL/Drizzle data layer, or the production workspace schema. The example below is the integration pattern to use when those pieces are added. It is not currently an executable seed command. Do not add raw SQL or write Better Auth internal user, account, or session tables directly.
 
-1. Start the local PostgreSQL database and API.
-2. Open the web app and register a dedicated QA account through the normal Relcast sign-up flow.
-3. Use that account's email address when running the seed. The script looks up the existing Better Auth user record; it never writes a password, account credential, or session.
+## Example local QA account
 
-## Run
+Use one clearly identified, disposable local account with fixed example credentials:
 
-From the repository root:
+| Field | Example |
+|---|---|
+| Name | Relcast QA |
+| Email | qa@relcast.local |
+| Password | RelcastDemo123! |
 
-```sh
-psql "$DATABASE_URL" -v qa_email='relcast.qa@example.test' -f apps/server/scripts/seed-qa.sql
+These values are public development examples, not secrets. They must only be used with a local or disposable QA database. Never reuse them in production or for a real account.
+
+## Seeding approach
+
+Use the Better Auth server API to create the login identity through the same supported authentication flow as the application. Use the application's data-access layer (for example, Drizzle ORM) for Relcast-owned workspace and fixture records.
+
+Conceptual Better Auth example:
+
+```ts
+const qaAccount = {
+  name: "Relcast QA",
+  email: "qa@relcast.local",
+  password: "RelcastDemo123!",
+};
+
+const result = await auth.api.signUpEmail({
+  body: qaAccount,
+});
+
+const qaUser = result.user;
 ```
 
-Replace the example email with the exact email used to register the QA account. `DATABASE_URL` must point to the intended local/test database. The script runs in a transaction and aborts if the account does not exist.
+Adapt this call to the installed Better Auth version and the project's actual auth configuration. Make the seed idempotent: look up the QA user by its exact email first, and only call sign-up when it does not exist. Do not reset an existing password on every run. If the account already exists, retain its credentials and reuse its user ID.
 
-## Seed contents
+After obtaining the user ID, use the application's ORM to create or update the demo workspace and its fixtures. Do not use raw SQL, direct inserts into Better Auth-owned tables, or hand-crafted sessions.
 
-- One workspace: `Relcast QA Workspace` (`relcast-qa-demo`).
-- Five active workspace members, including the registered QA user. Four directory-only demo users are inserted without login credentials.
-- Three tags with open, assigned, and approval join policies, plus representative memberships.
-- Three groups with active and pending-approval states and representative memberships.
-- Three published communications with normal, important, and urgent priorities, addressed to all seeded members.
-- An acknowledgment action, a task action, one existing response, and activity events for the Activity and Tasks views.
-- An organization-owner role and grant for the QA user.
+## Fixture contents
 
-## Repeatability and safety
+The intended demo workspace is **Relcast QA Workspace** (`relcast-qa-demo`).
 
-The seed uses stable IDs and conflict handling so rerunning it updates the same demo records instead of creating duplicate workspaces, groups, communications, or actions. It does not delete existing rows. It creates or updates the named QA demo workspace and its fixed-ID fixtures; do not use those IDs for hand-authored data. The additional demo users use `example.test` addresses and have no sign-in accounts.
+- One QA owner account, created through Better Auth.
+- Four directory-only example members: Aarav Kumar, Nila Raman, Dev Shah, and Mira Joseph. These are application fixture profiles, not login accounts.
+- Three tags: Computer Science, Announcements, and Final Year.
+- Three groups: Robotics Club, Hackathon Team, and Open Source Circle.
+- Three published communications with normal, important, and urgent priorities.
+- An acknowledgment action and a task action, plus a representative response and activity events.
+- An organization-owner role and grant for the QA account.
 
-The script is intended for a local or disposable QA database, not production. It does not create a login session; sign in normally after seeding. If the QA account is not yet registered, register it first.
+Use stable fixture identifiers or unique natural keys and upsert semantics so rerunning the seed does not create duplicate workspaces or fixtures. Keep all fixture writes scoped to the named QA workspace. Do not delete unrelated records.
 
 ## Expected UI coverage
 
 | View | Seed data |
 |---|---|
-| Inbox | Three communications and priority variation |
-| Tasks | One pending task action |
+| Inbox | Three communications with priority variation |
+| Tasks | One task action and a representative response |
 | Groups | Three groups with active and pending states |
-| People | Five workspace members |
-| Activity | Three communication events |
-| Settings | Registered QA account and workspace context |
-| Create communication | Five active recipients |
+| People | QA account and four directory-only members |
+| Activity | Communication activity events |
+| Settings | QA account and workspace context |
+| Create communication | Five workspace recipients |
 
-The Create communication workflow can be opened and filled with sample content after sign-in. Publishing from the UI creates a real communication and should be done only in the disposable QA database.
+## Intended command
+
+When the Better Auth integration and database layer exist, expose a TypeScript seed script through the server package:
+
+```sh
+pnpm --filter @relcast/server seed:qa
+```
+
+The command should use the local application's configured database connection, create/reuse the example QA account through Better Auth, and seed application fixtures through the ORM. Until that server package and auth integration exist, this command is illustrative and must not be presented as runnable.
