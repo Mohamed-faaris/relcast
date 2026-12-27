@@ -2,26 +2,27 @@
 
 ## Goal
 
-Provide repeatable local fixture data for authenticated Relcast UI screenshots without bypassing Better Auth or fabricating sessions.
+Document a repeatable local QA fixture convention that creates the login identity through Better Auth and application fixtures through the project's data-access layer.
 
 ## Constraints
 
-- The QA user must be registered through the normal Better Auth sign-up flow.
-- Seed only the explicitly named `relcast-qa-demo` workspace and stable fixture IDs.
-- Use `example.test` addresses for directory-only fixture members.
-- Do not add credentials or session tokens to source control.
+- Use the Better Auth server API for the QA login identity.
+- Use the application ORM for Relcast-owned fixture records.
+- Do not write raw SQL or directly mutate Better Auth-owned tables.
+- Use fixed, clearly public example credentials for local QA only; no environment variables or secret-management setup is needed for this disposable example.
+- Keep fixtures scoped to the named QA workspace and make repeated runs idempotent.
 
 ## Implementation
 
-- Add a transactional, repeatable PostgreSQL seed script.
-- Document prerequisites, invocation, fixtures, safety boundaries, and UI coverage.
+- Remove the standalone SQL seed script.
+- Document the example QA account, Better Auth sign-up pattern, intended fixtures, and UI coverage.
+- Clearly distinguish the conceptual integration from an executable command until Better Auth and the database layer exist in this repository.
 
 ## Verification
 
-- Review SQL against the current Drizzle schema and API view requirements.
-- Run syntax/seed verification against the local QA database if a registered QA user is available.
-- Run repository checks that are relevant to documentation/SQL changes.
+- Inspect current package dependencies and source to confirm whether Better Auth and the database layer are present.
+- Check the documentation diff for consistency and ensure no SQL seeding instructions remain.
 
 ## Result
 
-Seed SQL and usage documentation are added. The script was executed twice against the local PostgreSQL container using a temporary validation user, confirming the SQL and repeatability. All temporary validation records were then removed. A real QA account still needs to be registered through Better Auth before the UI screenshot workflow can use this seed.
+The raw SQL seed has been removed. The QA seed documentation now describes the Better Auth + ORM approach and includes common local example credentials. The current repository does not yet contain Better Auth, Drizzle, or the workspace schema, so no executable TypeScript seed command can be added or honestly verified in this change.
