@@ -2,21 +2,21 @@
   "name": "relcast",
   "private": true,
   "packageManager": "pnpm@12.31.0",
-  "engines": {
-    "node": ">=22.13.0"
-  },
   "scripts": {
-    "build": "turbo run build",
-    "dev": "turbo run dev --filter=@relcast/app",
-    "dev:app": "turbo run dev --filter=@relcast/app",
-    "dev:poc": "turbo run dev --filter=@relcast/client-poc --filter=@relcast/server-poc",
-    "dev:client": "turbo run dev --filter=@relcast/client-poc",
-    "dev:server": "turbo run dev --filter=@relcast/server-poc",
-    "check-types": "turbo run check-types",
-    "format": "prettier --write ."
+    "dev": "turbo build && turbo dev",
+    "dev:web": "turbo build --filter=@relcast/client-web... && pnpm --filter @relcast/client-web dev",
+    "dev:mobile": "turbo build --filter=@relcast/client-mobile... && pnpm --filter @relcast/client-mobile dev",
+    "dev:server": "turbo build --filter=@relcast/server... && pnpm --filter @relcast/server dev",
+    "build": "turbo build",
+    "check-types": "turbo check-types",
+    "test": "turbo test",
+    "db:generate": "pnpm --filter @relcast/server db:generate",
+    "db:migrate": "pnpm --filter @relcast/server db:migrate",
+    "db:studio": "pnpm --filter @relcast/server db:studio",
+    "dev:poc": "turbo dev --filter @relcast/server-poc --filter @relcast/client-poc"
   },
   "devDependencies": {
-    "prettier": "^3.6.2",
-    "turbo": "^2.11.17"
+    "turbo": "^2.8.10",
+    "typescript": "^5.9.3"
   }
 }

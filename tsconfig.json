@@ -1,0 +1,26 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./apps/server"
+    },
+    {
+      "path": "./apps/client-web"
+    },
+    {
+      "path": "./apps/client-mobile"
+    },
+    {
+      "path": "./packages/database"
+    },
+    {
+      "path": "./packages/contracts"
+    },
+    {
+      "path": "./packages/api-client"
+    },
+    {
+      "path": "./packages/ui"
+    }
+  ]
+}

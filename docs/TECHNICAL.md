@@ -617,3 +617,19 @@ Do not add microservices, Redis, Kafka, WebSockets, or extra infrastructure with
 - [Firebase: Send a message using the Admin SDK](https://firebase.google.com/docs/cloud-messaging/send/admin-sdk)
 - [Firebase: Migrate registration tokens to FIDs](https://firebase.google.com/docs/cloud-messaging/migrate/tokens-to-fids)
 - [Apple User Notifications](https://developer.apple.com/documentation/usernotifications)
+
+## 16. Production workspace implementation note
+
+The current production worktree has introduced `apps/server`, `apps/client-web`, `apps/client-mobile`, `packages/database`, `packages/contracts`, `packages/api-client`, and `packages/ui`. The original notification POC remains in its original apps and packages until the durable production push pipeline is implemented and validated.
+
+The first production API slice uses Hono REST routes with `AppType` exported for Hono RPC inference, Better Auth email/password sessions, Drizzle/PostgreSQL persistence, shared Zod contracts, and TanStack Query in both clients. Organization membership and role grants are separate; audience selection resolves explicit users and tag memberships into a recipient snapshot constrained to active organization members.
+
+See [IMPLEMENTATION.md](IMPLEMENTATION.md) for the exact implemented scope and remaining acceptance gaps. In particular, the outbox/job schema is present but production push dispatch, retries/reminders, device registration, RLS policies, complete group/tag/role moderation, read-only sharing, and full mobile native validation are not yet complete.
+
+## 16. Production workspace implementation note
+
+The production worktree introduces `apps/server`, `apps/client-web`, `apps/client-mobile`, `packages/database`, `packages/contracts`, `packages/api-client`, and `packages/ui`. The original notification POC remains in its original apps and packages.
+
+The production API uses chained Hono REST routes for Hono RPC type inference, Better Auth email/password sessions, Drizzle/PostgreSQL persistence, shared Zod request validation, and TanStack Query. Organization membership and role grants are separate; tag audience resolution expands descendants and creates a membership-filtered recipient snapshot. The durable outbox worker claims pending events with row locks and creates notification jobs.
+
+See [OBJECTIVES.md](OBJECTIVES.md) for the acceptance checklist and [IMPLEMENTATION.md](IMPLEMENTATION.md) for current implementation scope, verification evidence and remaining blockers. Provider delivery/retries/reminders, RLS, full moderation screens, read-only sharing and native mobile push/session validation are not yet complete.

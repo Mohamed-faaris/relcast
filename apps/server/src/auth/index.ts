@@ -1,0 +1,3 @@
+import{betterAuth}from"better-auth";import{drizzleAdapter}from"@better-auth/drizzle-adapter";import{db,schema}from"@relcast/database";
+if(!process.env.BETTER_AUTH_SECRET||process.env.BETTER_AUTH_SECRET.length<32)throw new Error("BETTER_AUTH_SECRET must contain at least 32 characters");
+export const auth=betterAuth({database:drizzleAdapter(db,{provider:"pg",schema:{user:schema.users,session:schema.sessions,account:schema.accounts,verification:schema.verifications}}),secret:process.env.BETTER_AUTH_SECRET,baseURL:process.env.BETTER_AUTH_URL,emailAndPassword:{enabled:true,requireEmailVerification:false},trustedOrigins:(process.env.CLIENT_ORIGINS??"").split(",").map(x=>x.trim()).filter(Boolean)});

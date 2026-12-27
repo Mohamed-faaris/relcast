@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: relcast-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: relcast
+      POSTGRES_USER: relcast
+      POSTGRES_PASSWORD: relcast_local_dev_password
+    ports:
+      - "55432:5432"
+    volumes:
+      - relcast_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U relcast -d relcast"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  relcast_pgdata:

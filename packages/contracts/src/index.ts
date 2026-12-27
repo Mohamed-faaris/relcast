@@ -1,0 +1,13 @@
+import { z } from "zod";
+export const idSchema=z.string().uuid();
+export const organizationSchema=z.object({name:z.string().trim().min(2).max(120),slug:z.string().trim().min(2).max(80).regex(/^[a-z0-9][a-z0-9-]*$/)});
+export const tagSchema=z.object({name:z.string().trim().min(1).max(80),description:z.string().max(300).optional(),parentId:idSchema.nullable().optional(),joinPolicy:z.enum(["assigned","open","approval","invite"]).default("assigned")});
+export const groupSchema=z.object({name:z.string().trim().min(2).max(120),description:z.string().max(500).optional(),joinPolicy:z.enum(["open","approval","invite"]).default("approval")});
+export const communicationSchema=z.object({title:z.string().trim().min(1).max(180),body:z.string().trim().min(1).max(12000),priority:z.enum(["normal","important","urgent","critical"]).default("normal"),audience:z.object({includeTagIds:z.array(idSchema).default([]),excludeTagIds:z.array(idSchema).default([]),userIds:z.array(z.string().min(1)).default([])}),actions:z.array(z.object({type:z.enum(["acknowledgment","poll","form","task","checklist"]),title:z.string().min(1).max(180),config:z.record(z.string(),z.unknown()).default({})})).max(10).default([])});
+export const actionResponseSchema=z.object({value:z.unknown()});
+export type OrganizationInput=z.infer<typeof organizationSchema>;export type TagInput=z.infer<typeof tagSchema>;export type GroupInput=z.infer<typeof groupSchema>;export type CommunicationInput=z.infer<typeof communicationSchema>;
+export const tagAssignmentSchema=z.object({userIds:z.array(z.string().min(1).max(120)).min(1).max(500)});
+export const memberSchema=z.object({userId:z.string().min(1).max(120)});
+export const roleSchema=z.object({name:z.string().trim().min(2).max(80),permissions:z.array(z.string().min(1).max(100)).max(50)});
+export const roleGrantSchema=z.object({roleId:idSchema,userId:z.string().min(1).max(120),scopeType:z.enum(["organization","tag","group"]),scopeId:z.string().min(1).max(120)});
+export const deviceRegistrationSchema=z.object({platform:z.enum(["web","android","ios"]),pushToken:z.string().trim().min(20).max(4096),permissionStatus:z.enum(["granted","denied","prompt"]).default("granted")});
