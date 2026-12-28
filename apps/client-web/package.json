@@ -1,0 +1,30 @@
+{
+  "name": "@relcast/client-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5174",
+    "build": "tsc -b && vite build",
+    "check-types": "tsc -b --pretty false"
+  },
+  "dependencies": {
+    "@relcast/api-client": "workspace:*",
+    "@relcast/ui": "workspace:*",
+    "@tanstack/react-query": "^5.108.10",
+    "lucide-react": "^0.577.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "better-auth": "^1.7.32"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.1.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vite": "^7.2.2",
+    "@relcast/typescript-config": "workspace:*"
+  }
+}

@@ -26,3 +26,4 @@ apps/client-poc/ios/**/xcuserdata/
 *.p12
 service-account*.json
 firebase-adminsdk-*.json
+*.tsbuildinfo

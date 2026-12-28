@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "tags_org_name_uq" ON "tags" USING btree ("organization_id","name");

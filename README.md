@@ -1,68 +1,42 @@
 # Relcast
 
-Relcast is a multi-organization communication and action platform. The repository uses PNPM workspaces and Turborepo.
+Relcast is a multi-organization communications and action platform. The production workspace uses Hono REST with inferred Hono RPC types, Better Auth email/password, PostgreSQL + Drizzle, shared Zod contracts, TanStack Query, and shared React UI primitives.
 
-## Workspaces
+## Workspace
 
-    apps/
-      app/            Main Relcast application starter
-      client-poc/     React + Capacitor notification client
-      server-poc/     Hono + Firebase notification backend
-    packages/
-      notification-contracts/   Shared Zod schemas and TypeScript contracts
-      typescript-config/         Shared TypeScript configurations
-    docs/
-      PRODUCT.md
-      TECHNICAL.md
+- `apps/server`: Hono API, Better Auth, scoped authorization and outbox worker.
+- `apps/client-web`: React web workspace.
+- `apps/client-mobile`: React + Capacitor mobile shell.
+- `apps/server-poc`, `apps/client-poc`: preserved notification prototype.
+- `packages/database`: PostgreSQL schema and connection.
+- `packages/contracts`: shared Zod schemas.
+- `packages/api-client`: typed Hono client.
+- `packages/ui`: shared components and theme tokens.
 
-The notification POC has no database. Its state is held in memory and is lost when the server restarts.
+## Local setup
 
-## Requirements
+Use Node 26 and PNPM 12.31.0.
 
-- Node.js 22.13+
-- PNPM 12.31.0 (pinned in package.json)
-- Firebase project with Cloud Messaging enabled
-- Android: Android Studio/SDK and a device with Google Play services
-- iOS: macOS, Xcode, Apple Developer signing, and an APNs authentication key
+```sh
+docker compose up -d db
+cp apps/server/.env.example apps/server/.env
+pnpm install
+pnpm db:generate
+pnpm db:migrate
+pnpm check-types
+pnpm build
+```
 
-## Install
+The example database URL points to the local PostgreSQL container on port `55432`. Replace `BETTER_AUTH_SECRET` with a random value of at least 32 characters before using this outside local development.
 
-    npm install --global pnpm@12.31.0
-    pnpm install
+Run the API with `pnpm dev:server`, web with `pnpm dev:web`, and mobile web shell with `pnpm dev:mobile`. The API health endpoint is `/health`; Better Auth endpoints are under `/api/auth/*`; authenticated product routes are under `/api/v1/*`.
 
-PNPM generates the workspace lockfile on the first install. Commit the generated pnpm-lock.yaml after dependency resolution.
+## API typing
 
-## Run
+`apps/server` exports `AppType`; `packages/api-client` uses `hc<AppType>`. Web and mobile import the same client, so route paths, request input and response JSON are inferred from Hono route definitions. Request bodies are validated with shared Zod schemas.
 
-    pnpm dev:app
+## Security and delivery
 
-Run both notification POC applications:
+Product routes require a Better Auth session. Organization membership is checked independently from scoped role grants; tags do not grant permissions. The outbox worker persists notification jobs, but provider dispatch, retries and reminders are still incomplete. Keep server credentials out of client environment files. The notification POC remains isolated and is not production identity or push delivery.
 
-    cp apps/server-poc/.env.example apps/server-poc/.env
-    cp apps/client-poc/.env.example apps/client-poc/.env
-    cp apps/client-poc/public/firebase-config.example.js apps/client-poc/public/firebase-config.js
-
-Fill in Firebase settings, then:
-
-    pnpm dev:poc
-
-Client: http://localhost:5173
-API: http://localhost:4000
-
-For a phone, localhost refers to the phone itself. Configure VITE_API_URL to an address reachable by the device. Web Push requires HTTPS except on localhost.
-
-## Native projects
-
-After configuring Firebase app IDs and native configuration files:
-
-    pnpm --filter @relcast/client-poc cap:add:android
-    pnpm --filter @relcast/client-poc cap:add:ios
-    pnpm --filter @relcast/client-poc cap:sync
-    pnpm --filter @relcast/client-poc cap:open:android
-    pnpm --filter @relcast/client-poc cap:open:ios
-
-Android can be developed on Linux. iOS builds require macOS and Xcode. Follow the FID setup in docs/TECHNICAL.md before registering push.
-
-## POC scope
-
-The POC tests device registration, FCM push, foreground/background behavior, opening, acknowledgment, and repeat reminders. It is not production-ready: no authentication, durable persistence, tenant isolation, or production-grade abuse controls.
+See [docs/OBJECTIVES.md](docs/OBJECTIVES.md) for acceptance status and [docs/IMPLEMENTATION.md](docs/IMPLEMENTATION.md) for implemented scope and remaining work.

@@ -1,0 +1,27 @@
+{
+  "name": "@relcast/api-client",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check-types": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "^5.108.10",
+    "hono": "^5.0.6",
+    "@relcast/server": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "@relcast/typescript-config": "workspace:*"
+  },
+  "types": "./dist/index.d.ts",
+  "main": "./dist/index.js"
+}
